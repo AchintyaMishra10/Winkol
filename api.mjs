@@ -1,5 +1,6 @@
 import prices from './karnataka-prices.json' with { type: 'json' };
 import drinkImages from './drink-images.json' with { type: 'json' };
+import bengaluruBeers from './bengaluru-beers.json' with { type: 'json' };
 
 const categories = [
   ['Beer','🍺','#f5e9bd'], ['Vodka','🍸','#dcecf2'], ['Rum','🥃','#f1ddc7'],
@@ -60,14 +61,30 @@ const demoProducts = Object.entries(assortment).flatMap(([category,items]) =>
     const idCategory = category === 'Snacks' && index < 4 ? 'Chakna' : category;
     return {id: idCategory+'-'+(index+1),category,name,size,price:price ?? null,icon,priceType:price == null ? null : 'sample'};
   }).filter(item => !pricedIds.has(item.id)));
-const products = [...pricedProducts,...demoProducts].map(item => ({
-  ...item,
-  image: Object.hasOwn(drinkImages,item.name) ? '/drinks/'+drinkImages[item.name]+'.webp' : undefined,
-}));
+const additionalPrices = new Map(bengaluruBeers.filter(item => item.existingId)
+  .map(item => [item.existingId,item.price]));
+const existingProducts = [...pricedProducts,...demoProducts].map(item => {
+  const price = item.price ?? additionalPrices.get(item.id) ?? null;
+  return {
+    ...item,
+    price,
+    priceType: price === null ? null : item.priceType ?? 'reference',
+    image: Object.hasOwn(drinkImages,item.name) ? '/drinks/'+drinkImages[item.name]+'.webp' : undefined,
+  };
+});
+const extraProducts = bengaluruBeers.filter(item => !item.existingId)
+  .map(({id,name,size,price,asset,browseWithBeer}) => ({
+    id,name,size,price,browseWithBeer,
+    category: browseWithBeer ? 'Tequila & more' : 'Beer',
+    priceType: price === null ? null : 'reference',
+    image: asset ? '/drinks/'+asset+'.webp' : undefined,
+  }));
+const products = [...existingProducts,...extraProducts];
 const productsById = new Map(products.map(item => [item.id,item]));
 const featuredIds = [
   'Beer-1','Vodka-1','Rum-1','Chakna-1','Whisky-2',
   'wp-39666','wp-39593','Beer-3','Whisky-3','Vodka-2','Rum-2','Ice-1',
+  'high-16-hoppy-330','lc-352',
 ].filter(id => productsById.has(id));
 const ordered = [...featuredIds.map(id => productsById.get(id)),...products.filter(item => !featuredIds.includes(item.id))];
 const cities = [

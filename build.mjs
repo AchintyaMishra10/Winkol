@@ -3,8 +3,13 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 const html = await readFile('index.html','utf8');
 const prices = JSON.parse(await readFile('karnataka-prices.json','utf8'));
 const drinkImages = JSON.parse(await readFile('drink-images.json','utf8'));
+const bengaluruBeers = JSON.parse(await readFile('bengaluru-beers.json','utf8'));
+const imageKeys = new Set([
+  ...Object.values(drinkImages),
+  ...bengaluruBeers.flatMap(item => item.asset ? [item.asset] : []),
+]);
 const drinkAssets = Object.fromEntries(await Promise.all(
-  [...new Set(Object.values(drinkImages))].map(async key => [
+  [...imageKeys].map(async key => [
     '/drinks/'+key+'.webp',
     (await readFile('drinks/'+key+'.webp')).toString('base64'),
   ]),
@@ -12,6 +17,7 @@ const drinkAssets = Object.fromEntries(await Promise.all(
 const api = (await readFile('api.mjs','utf8'))
   .replace("import prices from './karnataka-prices.json' with { type: 'json' };", () => 'const prices = '+JSON.stringify(prices)+';')
   .replace("import drinkImages from './drink-images.json' with { type: 'json' };", () => 'const drinkImages = '+JSON.stringify(drinkImages)+';')
+  .replace("import bengaluruBeers from './bengaluru-beers.json' with { type: 'json' };", () => 'const bengaluruBeers = '+JSON.stringify(bengaluruBeers)+';')
   .replace('export async function api','async function api');
 let image = '';
 try { image = (await readFile('hero.webp')).toString('base64'); } catch (error) { if (error.code !== 'ENOENT') throw error; }

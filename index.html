@@ -42,10 +42,21 @@ dialog{width:min(485px,calc(100% - 24px));max-height:90dvh;background:var(--surf
 @media (max-width: 610px) {
   [data-theme=dark] .hero:before { background: linear-gradient(90deg, #101010f5, #101010ba 60%, #10101060); }
 }
+.search-wrap { position: relative; width: min(100%, 340px); margin-left: auto; z-index: 2; }
+.search-wrap .finder { width: 100%; max-width: none; margin: 0; }
+.search-panel { position: absolute; inset: calc(100% + 7px) 0 auto; max-height: min(440px, 64vh); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 34px #0003; padding: 8px; }
+.search-panel p { margin: 6px 8px; }
+.search-result { width: 100%; display: flex; align-items: center; gap: 9px; text-align: left; padding: 7px; border: 0; border-radius: 7px; background: var(--surface); color: var(--ink); }
+.search-result:hover, .search-result:focus-visible { background: var(--soft); }
+.search-result strong { display: block; font-size: 14px; }
+.search-thumb { display: grid; place-items: center; border-radius: 6px; width: 36px; height: 36px; flex: 0 0 36px; background: var(--soft); overflow: hidden; }
+.search-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.search-panel .btn { width: 100%; margin-top: 5px; }
+@media (max-width: 900px) { .search-wrap { order: 3; width: 100%; } }
 </style></head>
-<body><header><div class="bar"><a class="logo" href="/" aria-label="Peg and Pour home"><span class="mark" aria-hidden="true">P</span>Peg &amp; Pour</a><label class="finder"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search the catalog" placeholder="Search drinks and snacks"></label><div class="controls"><button class="btn place" id="location"><small>Shopping in</small><span id="region">Set location</span></button><button class="btn theme" id="theme" aria-label="Switch to dark theme">☾</button><button class="btn primary" id="cart">Cart <span id="count">0</span></button></div></div></header>
+<body><header><div class="bar"><a class="logo" href="/" aria-label="Peg and Pour home"><span class="mark" aria-hidden="true">P</span>Peg &amp; Pour</a><div class="search-wrap" id="search-wrap"><label class="finder"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search the catalog" aria-controls="search-panel" autocomplete="off" placeholder="Search drinks and snacks"></label><div class="search-panel" id="search-panel" aria-label="Catalog search results" hidden><p class="muted" id="search-status" role="status"></p><div id="search-results"></div></div></div><div class="controls"><button class="btn place" id="location"><small>Shopping in</small><span id="region">Set location</span></button><button class="btn theme" id="theme" aria-label="Switch to dark theme">☾</button><button class="btn primary" id="cart">Cart <span id="count">0</span></button></div></div></header>
 <main><section class="hero"><div class="hero-content"><div class="eyebrow">The Karnataka bottle shop</div><h1>Good pours.<br>Easy evenings.</h1><p>Browse beers, spirits and everything you need alongside them.</p><a class="btn" href="#categories">Browse the catalog</a></div></section>
-<div class="notice"><span aria-hidden="true">ⓘ</span><span>Liquor prices are for reference and may vary by retailer. Checkout is simulated.</span><a href="https://whiskeyprice.in/karnataka">WhiskeyPrice.in pricing guide</a></div>
+<div class="notice"><span aria-hidden="true">ⓘ</span><span>Prices are estimates. Catalog listings do not indicate live stock. Checkout is simulated.</span><span><a href="https://whiskeyprice.in/karnataka">Karnataka price guide</a> · <a href="https://www.livcheers.com/bangalore/category/beers">Bengaluru beer guide</a></span></div>
 <section id="categories"><div class="heading"><h2>Shop by category</h2></div><div class="category-grid" id="category-list"></div></section>
 <section class="catalog" id="catalog"><div class="heading"><h2 id="catalog-title">Browse the catalog</h2><button class="btn" id="reset" hidden>Clear filters</button></div><p id="result-status" class="muted" role="status">Loading catalog…</p><div class="results" id="results"></div><div class="more-row"><button class="btn" id="more" hidden>Show more products</button></div></section></main>
 <footer> peg &amp; pour · Karnataka storefront preview</footer>
@@ -61,8 +72,13 @@ const money = value => new Intl.NumberFormat('en-IN',{style:'currency',currency:
 const cart = read('cart',{});
 const pageSize = 24;
 let visibleCount = pageSize;
-const searchKey = text => text.toLowerCase().replace(/(\d)\s+ml\b/g,'$1ml').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const searchKey = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
+  .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+  .replace(/\bhigh\s*(?:sixteen|16)\b/g,'high 16').replace(/(\d)\s+ml\b/g,'$1ml');
 let catalog = [], categories = [], active = '', locationInfo = read('location',null), cities = [];
+let catalogUnavailable = false;
+const search = byId('search'), searchPanel = byId('search-panel'), searchWrap = byId('search-wrap');
+let selectedProduct = '';
 const locationDialog = byId('location-dialog'), cartDialog = byId('cart-dialog');
 for(const dialog of [locationDialog,cartDialog]) dialog.querySelector('.close').onclick = () => dialog.close();
 function applyTheme(theme) {
@@ -114,21 +130,35 @@ function renderCategories() {
     el.setAttribute('aria-pressed',String(active === category.name));
     const icon = make('span',category.icon,'icon-tile'); icon.setAttribute('aria-hidden','true');
     el.append(icon,document.createTextNode(category.name));
-    el.onclick = () => {active = active === category.name ? '' : category.name; visibleCount = pageSize; renderCategories();renderProducts();byId('catalog').scrollIntoView({block:'start'});};
+    el.onclick = () => {
+      active = active === category.name ? '' : category.name;
+      selectedProduct = '';
+      search.value = '';
+      visibleCount = pageSize;
+      closeSearch();
+      renderCategories();
+      renderProducts();
+      byId('catalog').scrollIntoView({block:'start'});
+    };
     return el;
   }));
 }
+function findProducts(query) {
+  if (!query) return catalog;
+  const tokens = query.split(' ');
+  return catalog.filter(item => tokens.every(token => item.searchText.includes(token)));
+}
+function displayPrice(item) {
+  return item.price === null ? 'Price unavailable' : money(item.price) + (item.priceType === 'sample' ? ' sample' : '');
+}
 function renderProducts() {
-  const query = searchKey(byId('search').value);
-  const tokens = query ? query.split(' ') : [];
-  const matches = catalog.filter(item => {
-    if (active && item.category !== active) return false;
-    const key = searchKey(item.name+' '+item.category+' '+item.size);
-    return tokens.every(token => key.includes(token));
-  });
+  const query = searchKey(search.value);
+  const matches = selectedProduct
+    ? catalog.filter(item => item.id === selectedProduct)
+    : findProducts(query).filter(item => !active || item.category === active || (active === 'Beer' && item.browseWithBeer));
   const shown = matches.slice(0,visibleCount);
-  byId('catalog-title').textContent = active || 'Browse the catalog';
-  byId('reset').hidden = !active && !query;
+  byId('catalog-title').textContent = active || (query ? 'Search results' : 'Browse the catalog');
+  byId('reset').hidden = !active && !query && !selectedProduct;
   byId('result-status').textContent = shown.length < matches.length
     ? 'Showing '+shown.length+' of '+matches.length+' products'
     : matches.length + (matches.length === 1 ? ' product' : ' products');
@@ -136,6 +166,8 @@ function renderProducts() {
   byId('results').replaceChildren(...shown.map(item => {
     const category = categories.find(group => group.name === item.category);
     const card = make('article','','product');
+    card.id = 'product-'+item.id;
+    card.tabIndex = -1;
     const icon = item.icon || category.icon;
     const visual = make('div',icon,'product-visual');
     visual.setAttribute('aria-hidden','true');
@@ -155,18 +187,103 @@ function renderProducts() {
     }
     const info = make('div','','product-info');
     const details = make('div','','product-bottom');
-    const price = item.price === null ? 'Price unavailable' : money(item.price) + (item.priceType === 'sample' ? ' sample' : '');
-    details.append(make('strong',price,'muted'),button(cart[item.id] ? 'Add · '+cart[item.id] : 'Add',() => changeCart(item.id,1)));
+    details.append(make('strong',displayPrice(item),'muted'),button(cart[item.id] ? 'Add · '+cart[item.id] : 'Add',() => changeCart(item.id,1)));
     info.append(make('h3',item.name),make('div',item.size,'muted'),details);
     card.append(visual,info);
     return card;
   }));
   if(!matches.length) byId('results').append(make('p','No items match your search.','empty'));
 }
-byId('search').oninput = () => {visibleCount=pageSize;renderProducts();};
+function closeSearch() { searchPanel.hidden = true; }
+function showCatalogResults(item) {
+  selectedProduct = item ? item.id : '';
+  if (item) search.value = item.name;
+  active = '';
+  visibleCount = pageSize;
+  closeSearch();
+  renderCategories();
+  renderProducts();
+  if (item) byId('product-'+item.id).focus();
+  byId('catalog').scrollIntoView({block:'start'});
+}
+function renderSearch() {
+  const query = searchKey(search.value);
+  const matches = findProducts(query);
+  const suggest = !matches.length && /^bob(?: (?:bear|beer))?$/.test(query);
+  const alternatives = suggest ? [
+    ...findProducts('bro code').slice(0,2),
+    ...findProducts('budweiser').filter(item => item.category === 'Beer').slice(0,2),
+  ] : [];
+  const items = suggest ? alternatives : matches.slice(0,6);
+  byId('search-status').textContent = catalogUnavailable ? 'Catalog unavailable. Refresh to try again.'
+    : !catalog.length ? 'Loading catalog…'
+    : suggest ? 'No match for that name. Possible matches below.'
+    : !query ? 'Browse products'
+    : matches.length ? matches.length + (matches.length === 1 ? ' match' : ' matches')
+    : 'No products match your search.';
+  const rows = items.map(item => {
+    const row = make('button','','search-result');
+    row.type = 'button';
+    const thumb = make('span','','search-thumb');
+    thumb.setAttribute('aria-hidden','true');
+    if (item.image) {
+      const img = make('img','');
+      img.alt = '';
+      img.src = item.image;
+      thumb.append(img);
+    } else {
+      thumb.textContent = categories.find(category => category.name === item.category).icon;
+    }
+    const label = make('span','');
+    label.append(make('strong',item.name),make('span',item.size+' · '+displayPrice(item),'muted'));
+    row.append(thumb,label);
+    row.onclick = () => showCatalogResults(item);
+    return row;
+  });
+  if (query && matches.length > items.length) rows.push(button('See all '+matches.length+' matches',() => showCatalogResults()));
+  byId('search-results').replaceChildren(...rows);
+  searchPanel.hidden = false;
+}
+search.onfocus = renderSearch;
+search.onclick = () => { if (searchPanel.hidden) renderSearch(); };
+search.oninput = () => {
+  selectedProduct = '';
+  active = '';
+  visibleCount = pageSize;
+  renderCategories();
+  renderProducts();
+  renderSearch();
+};
+searchWrap.addEventListener('focusout',event => {
+  if (!searchWrap.contains(event.relatedTarget)) closeSearch();
+});
+document.addEventListener('pointerdown',event => {
+  if (!searchWrap.contains(event.target)) closeSearch();
+});
+searchWrap.addEventListener('keydown',event => {
+  if (event.key === 'Escape' && !searchPanel.hidden) {
+    event.preventDefault();
+    search.focus();
+    closeSearch();
+  }
+  if (event.key === 'ArrowDown' && event.target === search && !searchPanel.hidden) {
+    const first = byId('search-results').querySelector('button');
+    if (first) { event.preventDefault(); first.focus(); }
+  }
+});
 byId('more').onclick = () => {visibleCount+=pageSize;renderProducts();};
-byId('search').onkeydown = event => {if(event.key === 'Enter') byId('catalog').scrollIntoView({block:'start'});};
-byId('reset').onclick = () => {active='';byId('search').value='';visibleCount=pageSize;renderCategories();renderProducts();};
+search.onkeydown = event => {
+  if (event.key === 'Enter' && searchKey(search.value)) showCatalogResults();
+};
+byId('reset').onclick = () => {
+  active = '';
+  selectedProduct = '';
+  search.value = '';
+  visibleCount = pageSize;
+  closeSearch();
+  renderCategories();
+  renderProducts();
+};
 function changeCart(id, change) {
   cart[id] = Math.min(20,(cart[id] || 0) + change);
   if (cart[id] <= 0) delete cart[id];
@@ -205,8 +322,17 @@ byId('checkout').onclick = async () => {
   finally {el.disabled=false;}
 };
 request('/api/catalog').then(data => {
-  catalog=data.products;categories=data.categories;cities=data.cities;
+  catalog=data.products.map(item => ({
+    ...item,
+    searchText: searchKey(item.name+' '+item.category+' '+item.size+(item.browseWithBeer ? ' beer' : '')),
+  }));
+  categories=data.categories;cities=data.cities;
   byId('city').replaceChildren(...cities.map(city => {const option=make('option',city.name);option.value=city.name;return option;}));
   renderCategories();renderProducts();renderCart();
-}).catch(() => {byId('result-status').textContent='Catalog unavailable. Refresh to try again.';});
+  if (!searchPanel.hidden) renderSearch();
+}).catch(() => {
+  catalogUnavailable = true;
+  byId('result-status').textContent = 'Catalog unavailable. Refresh to try again.';
+  if (!searchPanel.hidden) renderSearch();
+});
 </script></body></html>
