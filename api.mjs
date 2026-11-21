@@ -1,4 +1,5 @@
 import prices from './karnataka-prices.json' with { type: 'json' };
+import drinkImages from './drink-images.json' with { type: 'json' };
 
 const categories = [
   ['Beer','🍺','#f5e9bd'], ['Vodka','🍸','#dcecf2'], ['Rum','🥃','#f1ddc7'],
@@ -59,7 +60,10 @@ const demoProducts = Object.entries(assortment).flatMap(([category,items]) =>
     const idCategory = category === 'Snacks' && index < 4 ? 'Chakna' : category;
     return {id: idCategory+'-'+(index+1),category,name,size,price:price ?? null,icon,priceType:price == null ? null : 'sample'};
   }).filter(item => !pricedIds.has(item.id)));
-const products = [...pricedProducts,...demoProducts];
+const products = [...pricedProducts,...demoProducts].map(item => ({
+  ...item,
+  image: Object.hasOwn(drinkImages,item.name) ? '/drinks/'+drinkImages[item.name]+'.webp' : undefined,
+}));
 const productsById = new Map(products.map(item => [item.id,item]));
 const featuredIds = [
   'Beer-1','Vodka-1','Rum-1','Chakna-1','Whisky-2',

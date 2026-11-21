@@ -21,6 +21,8 @@ main{padding-top:29px}.hero{border-radius:22px;overflow:hidden;background:#102d2
 dialog{width:min(485px,calc(100% - 24px));max-height:90dvh;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:17px;padding:23px;box-shadow:0 16px 100px #0005}dialog::backdrop{background:#071a12a8}.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.field{display:grid;gap:5px;margin:13px 0}.field input,.field select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}.dialog-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.cart-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.qty{display:flex;gap:8px;align-items:center}.qty button{padding:4px 9px}.error{color:var(--ink);min-height:20px}.status{min-height:20px}
 @media(max-width:900px){.bar{flex-wrap:wrap;gap:10px;padding:12px 0}.finder{order:3;max-width:none;width:100%}.category-grid{grid-template-columns:repeat(4,1fr)}.results{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:610px){.bar,main,footer{width:calc(100% - 26px)}.bar{gap:6px}.logo{font-size:20px;gap:5px}.mark{width:28px;height:31px;font-size:17px}.controls{gap:3px}.controls .btn{padding:6px;font-size:13px}.controls .theme{width:30px}.place small{display:none}.hero{min-height:320px;background-size:auto 100%;background-position:61% center}.hero:before{background:linear-gradient(90deg,#102d24f5,#102d24ba 60%,#102d2460)}.hero-content{padding:24px}.notice{align-items:flex-start;flex-wrap:wrap}.notice a{margin-left:0}.category-grid{grid-template-columns:repeat(3,1fr);gap:7px}.category{padding:8px;font-size:14px}.results{grid-template-columns:repeat(2,1fr);gap:8px}.product-info{padding:9px}.product-bottom{flex-wrap:wrap}.product-visual{height:93px}.heading h2{font-size:27px}}
+.product-visual.has-photo { height: clamp(132px, 19vw, 174px); padding: 10px; background: #eeeae3; }
+.product-photo { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 [data-theme=dark] :is(button, input, select, a):focus-visible { outline-color: #e7e7e7; }
 [data-theme=dark] .finder:focus-within { outline-color: #bcbcbc; }
 [data-theme=dark] .mark { background: #2a2a2a; color: var(--ink); }
@@ -35,6 +37,7 @@ dialog{width:min(485px,calc(100% - 24px));max-height:90dvh;background:var(--surf
 [data-theme=dark] .category[aria-pressed=true] { outline-color: #a3a3a3; }
 [data-theme=dark] .icon-tile { background: #2a2a2a; }
 [data-theme=dark] .product-visual { background: radial-gradient(ellipse at 50% 85%, #383838, #222); }
+[data-theme=dark] .product-visual.has-photo { background: #242424; }
 [data-theme=dark] dialog::backdrop { background: #000b; }
 @media (max-width: 610px) {
   [data-theme=dark] .hero:before { background: linear-gradient(90deg, #101010f5, #101010ba 60%, #10101060); }
@@ -133,7 +136,23 @@ function renderProducts() {
   byId('results').replaceChildren(...shown.map(item => {
     const category = categories.find(group => group.name === item.category);
     const card = make('article','','product');
-    const visual = make('div',item.icon || category.icon,'product-visual'); visual.setAttribute('aria-hidden','true'); visual.style.setProperty('--tint',category.tint);
+    const icon = item.icon || category.icon;
+    const visual = make('div',icon,'product-visual');
+    visual.setAttribute('aria-hidden','true');
+    visual.style.setProperty('--tint',category.tint);
+    if (item.image) {
+      const photo = make('img','','product-photo');
+      photo.alt = '';
+      photo.loading = 'lazy';
+      photo.decoding = 'async';
+      photo.addEventListener('error',() => {
+        visual.classList.remove('has-photo');
+        visual.textContent = icon;
+      },{once:true});
+      visual.classList.add('has-photo');
+      visual.replaceChildren(photo);
+      photo.src = item.image;
+    }
     const info = make('div','','product-info');
     const details = make('div','','product-bottom');
     const price = item.price === null ? 'Price unavailable' : money(item.price) + (item.priceType === 'sample' ? ' sample' : '');
