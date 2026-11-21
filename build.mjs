@@ -1,7 +1,10 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 const html = await readFile('index.html','utf8');
-const api = (await readFile('api.mjs','utf8')).replace('export async function api','async function api');
+const prices = JSON.parse(await readFile('karnataka-prices.json','utf8'));
+const api = (await readFile('api.mjs','utf8'))
+  .replace("import prices from './karnataka-prices.json' with { type: 'json' };", () => 'const prices = '+JSON.stringify(prices)+';')
+  .replace('export async function api','async function api');
 let image = '';
 try { image = (await readFile('hero.webp')).toString('base64'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 const worker = `
