@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b24"><title>Peg &amp; Pour | Karnataka bottle shop</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+:root{color-scheme:light;--bg:#f8f7f2;--surface:#fff;--ink:#172c24;--muted:#59655d;--line:#e4e6dd;--green:#184b3a;--soft:#e8f0e8;--accent:#dfedb4;--shadow:0 12px 36px #15291f0a}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101b17;--surface:#172722;--ink:#e9f1e8;--muted:#a8b8ac;--line:#34463d;--green:#b8dfb3;--soft:#283c31;--shadow:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px 'DM Sans',system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}a{color:inherit}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #78ac72;outline-offset:3px}
+header{background:var(--surface);border-bottom:1px solid var(--line)}.bar,main,footer{width:min(1200px,calc(100% - 56px));margin:auto}.bar{display:flex;align-items:center;gap:22px;min-height:78px}.logo{display:flex;align-items:center;gap:10px;text-decoration:none;white-space:nowrap;font:700 26px 'Playfair Display',Georgia,serif}.mark{border-radius:11px;background:#173d31;color:#e3edb7;display:grid;place-items:center;width:41px;height:41px;font:22px Georgia}.controls{margin-left:auto;display:flex;align-items:center;gap:10px}.btn,.icon{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:700}.primary{background:#184b3a;color:white;border-color:#184b3a}.theme{width:44px;padding-inline:0}.place{border:0;text-align:left}.place small{display:block;color:var(--muted);font-weight:500}.finder{display:flex;align-items:center;gap:9px;margin-left:auto;padding:10px 13px;background:var(--bg);border:1px solid var(--line);border-radius:10px;min-width:180px;max-width:290px}.finder input{border:0;background:transparent;color:var(--ink);width:100%;outline:none}.finder:focus-within{outline:2px solid #77a480}
+main{padding-top:29px}.hero{border-radius:22px;overflow:hidden;background:#102d24 url('/hero.webp') right center/auto 124% no-repeat;color:#f8f8ec;position:relative;min-height:366px;display:flex;align-items:center}.hero:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#102d24 12%,#102d24 33%,#102d24b8 51%,transparent 79%)}.hero-content{position:relative;padding:42px 49px;max-width:600px}.eyebrow{font-size:13px;text-transform:uppercase;letter-spacing:.14em;color:#d5e6a3;font-weight:700}.hero h1{font:700 clamp(40px,5.4vw,70px)/1.02 'Playfair Display',Georgia,serif;margin:13px 0 14px;letter-spacing:-.045em}.hero p{color:#e0e9df;margin:0 0 25px;max-width:355px}.hero .btn{background:var(--accent);border-color:var(--accent);color:#193829;display:inline-block;text-decoration:none}.notice{display:flex;align-items:center;gap:10px;margin:16px 0 29px;padding:11px 14px;background:var(--soft);border-radius:9px;color:var(--green);font-size:14px}.notice a{margin-left:auto;white-space:nowrap}.heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:15px}h2{font:700 32px 'Playfair Display',Georgia,serif;margin:0;letter-spacing:-.025em}.muted{color:var(--muted);font-size:14px}.category-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}.category{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:13px;padding:13px;text-align:left;font-weight:700;box-shadow:var(--shadow)}.category:hover,.category[aria-pressed=true]{border-color:#669175}.category[aria-pressed=true]{outline:2px solid #669175;outline-offset:-2px}.icon-tile{display:grid;place-items:center;width:43px;height:40px;border-radius:9px;background:var(--tint);font-size:24px;margin-bottom:8px}.catalog{margin-top:32px;scroll-margin:20px}.results{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.product{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:var(--shadow)}.product-visual{height:124px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 85%,#ffffff75,transparent 46%),var(--tint);font-size:54px}.product-info{padding:14px}.product h3{font-size:16px;margin:3px 0 5px}.product-bottom{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:13px}.product-bottom .btn{padding:7px 9px;background:var(--soft);color:var(--green);border-color:transparent;font-size:14px}footer{color:var(--muted);border-top:1px solid var(--line);margin-top:35px;padding:20px 0 25px;font-size:14px}.empty{grid-column:1/-1;background:var(--surface);border:1px solid var(--line);padding:22px;border-radius:12px}
+dialog{width:min(485px,calc(100% - 24px));max-height:90dvh;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:17px;padding:23px;box-shadow:0 16px 100px #0005}dialog::backdrop{background:#071a12a8}.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.field{display:grid;gap:5px;margin:13px 0}.field input,.field select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}.dialog-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.cart-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.qty{display:flex;gap:8px;align-items:center}.qty button{padding:4px 9px}.error{color:var(--ink);min-height:20px}.status{min-height:20px}
+@media(max-width:900px){.bar{flex-wrap:wrap;gap:10px;padding:12px 0}.finder{order:3;max-width:none;width:100%}.category-grid{grid-template-columns:repeat(4,1fr)}.results{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:610px){.bar,main,footer{width:calc(100% - 26px)}.bar{gap:6px}.logo{font-size:20px;gap:5px}.mark{width:28px;height:31px;font-size:17px}.controls{gap:3px}.controls .btn{padding:6px;font-size:13px}.controls .theme{width:30px}.place small{display:none}.hero{min-height:320px;background-size:auto 100%;background-position:61% center}.hero:before{background:linear-gradient(90deg,#102d24f5,#102d24ba 60%,#102d2460)}.hero-content{padding:24px}.notice{align-items:flex-start;flex-wrap:wrap}.notice a{margin-left:0}.category-grid{grid-template-columns:repeat(3,1fr);gap:7px}.category{padding:8px;font-size:14px}.results{grid-template-columns:repeat(2,1fr);gap:8px}.product-info{padding:9px}.product-bottom{flex-wrap:wrap}.product-visual{height:93px}.heading h2{font-size:27px}}
+</style></head>
+<body><header><div class="bar"><a class="logo" href="/" aria-label="Peg and Pour home"><span class="mark" aria-hidden="true">P</span>Peg &amp; Pour</a><label class="finder"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search the catalog" placeholder="Search drinks and snacks"></label><div class="controls"><button class="btn place" id="location"><small>Shopping in</small><span id="region">Set location</span></button><button class="btn theme" id="theme" aria-label="Switch to dark theme">☾</button><button class="btn primary" id="cart">Cart <span id="count">0</span></button></div></div></header>
+<main><section class="hero"><div class="hero-content"><div class="eyebrow">The Karnataka bottle shop</div><h1>Good pours.<br>Easy evenings.</h1><p>Browse beers, spirits and everything you need alongside them.</p><a class="btn" href="#categories">Browse the catalog</a></div></section>
+<div class="notice"><span aria-hidden="true">ⓘ</span><span>Storefront preview. Checkout is simulated and delivery is unavailable.</span><a href="https://www.ksbcl.com/business.htm">Karnataka price source</a></div>
+<section id="categories"><div class="heading"><h2>Shop by category</h2></div><div class="category-grid" id="category-list"></div></section>
+<section class="catalog" id="catalog"><div class="heading"><h2 id="catalog-title">Browse the catalog</h2><button class="btn" id="reset" hidden>Clear filters</button></div><p id="result-status" class="muted" role="status">Loading catalog…</p><div class="results" id="results"></div></section></main>
+<footer> peg &amp; pour · Karnataka storefront preview</footer>
+<dialog id="location-dialog"><div class="dialog-head"><h2>Set your location</h2><button class="btn close" aria-label="Close location">✕</button></div><p class="muted">Select a city and PIN code to check demo coverage.</p><form id="location-form"><label class="field">City<select id="city" required></select></label><label class="field">PIN code<input id="pin" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" required placeholder="560001"></label><div class="dialog-actions"><button class="btn primary">Check location</button><button class="btn" id="gps" type="button">Use device location</button></div><p id="location-message" class="status" role="status"></p></form></dialog>
+<dialog id="cart-dialog"><div class="dialog-head"><h2>Your cart</h2><button class="btn close" aria-label="Close cart">✕</button></div><div id="cart-items"></div><p id="cart-total"></p><div class="dialog-actions"><button class="btn primary" id="checkout">Simulate checkout</button></div><p id="cart-message" class="status" role="status"></p></dialog>
+<script>
+const byId = id => document.getElementById(id);
+const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+const make = (tag, content, className) => {const el = document.createElement(tag); el.textContent = content; if(className) el.className = className; return el;};
+const button = (label, fn) => {const el = make('button',label,'btn'); el.addEventListener('click',fn); return el;};
+const money = value => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(value);
+const cart = read('cart',{});
+let catalog = [], categories = [], active = '', locationInfo = read('location',null), cities = [];
+const locationDialog = byId('location-dialog'), cartDialog = byId('cart-dialog');
+for(const dialog of [locationDialog,cartDialog]) dialog.querySelector('.close').onclick = () => dialog.close();
+function applyTheme(theme) { document.documentElement.dataset.theme = theme; byId('theme').textContent = theme === 'dark' ? '☀' : '☾'; byId('theme').setAttribute('aria-label',theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'); save('theme',theme); }
+applyTheme(read('theme','light'));
+byId('theme').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+async function request(path, body) {
+  const response = await fetch(path, body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {});
+  const value = await response.json();
+  if (!response.ok) throw new Error(value.error);
+  return value;
+}
+function updateLocation() {byId('region').textContent = locationInfo ? locationInfo.city : 'Set location';}
+updateLocation();
+byId('location').onclick = () => {
+  byId('location-message').textContent = locationInfo ? locationInfo.message : '';
+  if(locationInfo){byId('city').value=locationInfo.city;byId('pin').value=locationInfo.pin;}
+  locationDialog.showModal();
+};
+byId('location-form').onsubmit = async event => {
+  event.preventDefault();
+  const status = byId('location-message');
+  status.textContent = 'Checking…';
+  try {
+    locationInfo = await request('/api/location',{city:byId('city').value,pin:byId('pin').value});
+    save('location',locationInfo); updateLocation(); status.textContent = locationInfo.message;
+  } catch(error) {status.textContent = error.message;}
+};
+byId('gps').onclick = () => {
+  const status = byId('location-message');
+  if(!navigator.geolocation){status.textContent='Device location is unavailable. Enter your city and PIN code.';return;}
+  status.textContent='Finding your location…';
+  navigator.geolocation.getCurrentPosition(({coords}) => {
+    const nearby = cities.find(c => Math.abs(c.lat-coords.latitude) < .16 && Math.abs(c.lon-coords.longitude) < .18);
+    if(nearby) byId('city').value = nearby.name;
+    status.textContent = nearby ? 'City suggested from your device. Enter your PIN code and check location.' : 'No demo city detected. Select a city and enter your PIN code.';
+  },() => {status.textContent='Could not get your device location. Enter your city and PIN code.';},{timeout:8000});
+};
+function renderCategories() {
+  byId('category-list').replaceChildren(...categories.map(category => {
+    const el = make('button','','category');
+    el.style.setProperty('--tint',category.tint);
+    el.setAttribute('aria-pressed',String(active === category.name));
+    const icon = make('span',category.icon,'icon-tile'); icon.setAttribute('aria-hidden','true');
+    el.append(icon,document.createTextNode(category.name));
+    el.onclick = () => {active = active === category.name ? '' : category.name; renderCategories();renderProducts();byId('catalog').scrollIntoView({block:'start'});};
+    return el;
+  }));
+}
+function renderProducts() {
+  const query = byId('search').value.trim().toLowerCase();
+  const matches = catalog.filter(item => (!active || item.category === active) && (item.name+' '+item.category+' '+item.size).toLowerCase().includes(query));
+  byId('catalog-title').textContent = active || 'Browse the catalog';
+  byId('reset').hidden = !active && !query;
+  byId('result-status').textContent = matches.length + (matches.length === 1 ? ' item' : ' items') + ' · Sample assortment';
+  byId('results').replaceChildren(...matches.map(item => {
+    const category = categories.find(group => group.name === item.category);
+    const card = make('article','','product');
+    const visual = make('div',item.icon || category.icon,'product-visual'); visual.setAttribute('aria-hidden','true'); visual.style.setProperty('--tint',category.tint);
+    const info = make('div','','product-info');
+    const details = make('div','','product-bottom');
+    details.append(make('strong',item.price === null ? 'MRP pending' : money(item.price)+' sample','muted'),button(cart[item.id] ? 'Add · '+cart[item.id] : 'Add',() => changeCart(item.id,1)));
+    info.append(make('h3',item.name),make('div',item.size,'muted'),details);
+    card.append(visual,info);
+    return card;
+  }));
+  if(!matches.length) byId('results').append(make('p','No items match your search.','empty'));
+}
+byId('search').oninput = renderProducts;
+byId('search').onkeydown = event => {if(event.key === 'Enter') byId('catalog').scrollIntoView({block:'start'});};
+byId('reset').onclick = () => {active='';byId('search').value='';renderCategories();renderProducts();};
+function changeCart(id, change) {
+  cart[id] = Math.min(20,(cart[id] || 0) + change);
+  if (cart[id] <= 0) delete cart[id];
+  save('cart',cart); renderProducts(); renderCart();
+}
+function renderCart() {
+  const items = catalog.filter(item => cart[item.id]);
+  byId('count').textContent = items.reduce((sum,item) => sum + cart[item.id],0);
+  byId('cart-items').replaceChildren(...items.map(item => {
+    const row = make('div','','cart-row');
+    const quantity = make('div','','qty');
+    const minus = button('−',() => changeCart(item.id,-1)), plus = button('+',() => changeCart(item.id,1));
+    minus.setAttribute('aria-label','Remove one '+item.name); plus.setAttribute('aria-label','Add one '+item.name);
+    quantity.append(minus,make('span',cart[item.id]),plus);
+    row.append(make('span',item.name+' · '+item.size),quantity); return row;
+  }));
+  if(!items.length) byId('cart-items').append(make('p','Your cart is empty.','muted'));
+  byId('checkout').disabled = !items.length;
+  byId('cart-total').textContent = items.length ? 'Sample-priced items: '+money(items.reduce((sum,item) => sum + (item.price ?? 0)*cart[item.id],0)) + (items.some(item => item.price === null) ? ' · Excludes items with pending MRP.' : '') : '';
+  byId('cart-message').textContent = '';
+}
+byId('cart').onclick = () => {renderCart();cartDialog.showModal();};
+byId('checkout').onclick = async () => {
+  if(!locationInfo?.covered) {cartDialog.close();byId('location').click();byId('location-message').textContent='Choose a PIN code inside the demo area before checkout.';return;}
+  const el=byId('checkout');
+  el.disabled=true;
+  try {
+    const reply = await request('/api/checkout',{items:cart,city:locationInfo.city,pin:locationInfo.pin});
+    byId('cart-message').textContent = 'Demo confirmed · '+reply.reference+' · '+reply.quantity+' item(s). No payment or delivery.';
+  } catch(error) {byId('cart-message').textContent=error.message;}
+  finally {el.disabled=false;}
+};
+request('/api/catalog').then(data => {
+  catalog=data.products;categories=data.categories;cities=data.cities;
+  byId('city').replaceChildren(...cities.map(city => {const option=make('option',city.name);option.value=city.name;return option;}));
+  renderCategories();renderProducts();renderCart();
+}).catch(() => {byId('result-status').textContent='Catalog unavailable. Refresh to try again.';});
+</script></body></html>
