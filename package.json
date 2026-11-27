@@ -1,1 +1,1 @@
-{"name":"peg-and-pour","private":true,"type":"module","scripts":{"build":"node build.mjs","dev":"node dev.mjs"}}
+{"name":"winkol","private":true,"type":"module","scripts":{"build":"node build.mjs","dev":"node dev.mjs"}}
