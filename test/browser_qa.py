@@ -1,0 +1,253 @@
+from collections import Counter
+from pathlib import Path
+from subprocess import Popen, PIPE, STDOUT
+import json
+import os
+from shutil import which
+from socket import socket
+from playwright.sync_api import sync_playwright, expect
+
+root = Path(__file__).resolve().parent.parent
+with socket() as listener:
+    listener.bind(('127.0.0.1', 0))
+    port = listener.getsockname()[1]
+url = f'http://127.0.0.1:{port}'
+server = Popen(['node', 'dev.mjs', '--port', str(port)], cwd=root, stdout=PIPE, stderr=STDOUT, text=True)
+checks=[]
+failures=[]
+def check(label, fn):
+    try:
+        fn()
+        checks.append(label)
+        print('PASS', label, flush=True)
+    except Exception as error:
+        failures.append(label)
+        print('FAIL', label, str(error)[:350], flush=True)
+
+try:
+    for line in server.stdout:
+        if 'Preview listening' in line: break
+    else: raise RuntimeError('Start failed')
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=os.getenv('WINKOL_CHROMIUM') or which('chromium'), headless=True)
+        context=browser.new_context(viewport={'width':1280,'height':800})
+        context.set_default_timeout(3500)
+        page=context.new_page()
+        page_errors=[]
+        page.on('pageerror',lambda error:page_errors.append(str(error)))
+        open_page=lambda p: p.goto(url,wait_until='domcontentloaded')
+        open_page(page)
+        expect(page.locator('#category-list button')).to_have_count(12)
+        data=page.request.get(url+'/api/catalog').json()
+        products=data['products']
+        assert products
+        def home_navigation():
+            page.get_by_role('link', name='Browse the catalog').click()
+            expect(page).to_have_url(url + '/#categories')
+            page.get_by_role('link', name='Winkol home').click()
+            expect(page).to_have_url(url + '/')
+            expect(page.locator('#category-list button')).to_have_count(12)
+        check('home and browse links', home_navigation)
+        categories=Counter(p['category'] for p in products)
+        categories['Beer']+=sum(bool(p.get('browseWithBeer')) for p in products)
+        for category,want in categories.items():
+            def browse(category=category,want=want):
+                page.get_by_role('button',name=category,exact=True).click()
+                expect(page.locator('#catalog-title')).to_have_text(category)
+                expect(page.locator('#results article')).to_have_count(min(24,want))
+                if want>24:
+                    while page.locator('#more').is_visible(): page.locator('#more').click()
+                expect(page.locator('#results article')).to_have_count(want)
+                ids=page.locator('#results article').evaluate_all('(els) => els.map(el => el.id)')
+                assert len(set(ids))==want
+            check('category and pagination: '+category,browse)
+        reset=page.locator('#reset')
+        reset.click()
+        def search():
+            input=page.locator('#search')
+            input.click()
+            expect(page.locator('#search-panel')).to_be_visible()
+            expect(page.locator('.search-result')).to_have_count(6)
+            input.fill('high sixteen')
+            expect(page.locator('#search-status')).to_have_text('4 matches')
+            input.press('ArrowDown')
+            expect(page.locator('.search-result').first).to_be_focused()
+            page.keyboard.press('Enter')
+            expect(page.locator('#search-panel')).to_be_hidden()
+            expect(page.locator('#results article')).to_have_count(1)
+            expect(page.locator('#results article h3')).to_contain_text('High 16')
+            input.fill('bob bear')
+            expect(page.locator('#search-status')).to_contain_text('Possible matches')
+            expect(page.locator('.search-result').first).to_contain_text('Bro Code')
+            input.fill('marlboro fuse 20')
+            expect(page.locator('#search-status')).to_have_text('1 match')
+            expect(page.locator('.search-result').first).to_contain_text('20 sticks')
+            input.fill('kingfisher')
+            page.get_by_role('button',name='See all',exact=False).click()
+            expect(page.locator('#search-panel')).to_be_hidden()
+            expect(page.locator('#catalog-title')).to_be_focused()
+            assert page.locator('#results article').count()>6
+            input.fill('zzzz-no-matching-product')
+            expect(page.locator('#search-status')).to_have_text('No products match your search.')
+            input.press('Escape')
+            expect(page.locator('#search-panel')).to_be_hidden()
+            reset.click()
+        check('instant search, keyboard, suggestions and empty state',search)
+        def theme():
+            expect(page.locator('html')).to_have_attribute('data-theme','light')
+            page.get_by_role('button',name='Switch to dark theme').click()
+            assert page.locator('body').evaluate('(e) => getComputedStyle(e).backgroundColor')=='rgb(9, 9, 9)'
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('html')).to_have_attribute('data-theme','dark')
+            page.get_by_role('button',name='Switch to light theme').click()
+            expect(page.locator('html')).to_have_attribute('data-theme','light')
+        check('theme toggle and persistence',theme)
+        def shopping():
+            page.locator('#cart').click()
+            expect(page.locator('#checkout')).to_be_disabled()
+            expect(page.get_by_text('Your cart is empty.')).to_be_visible()
+            page.keyboard.press('Escape')
+            page.locator('#product-Beer-1 button').click()
+            page.locator('#cart').click()
+            expect(page.locator('#cart-total')).to_contain_text('160')
+            page.get_by_role('button',name='Add one Kingfisher Premium Lager Beer').click()
+            expect(page.locator('#cart-total')).to_contain_text('320')
+            page.get_by_role('button',name='Remove one Kingfisher Premium Lager Beer').click()
+            expect(page.locator('#cart-total')).to_contain_text('160')
+            page.locator('#checkout').click()
+            expect(page.locator('#location-dialog')).to_be_visible()
+            expect(page.locator('#location-message')).to_contain_text('Choose a PIN code')
+            city,pin=page.locator('#city'),page.locator('#pin')
+            city.select_option('Bengaluru')
+            pin.fill('abcde')
+            page.get_by_role('button',name='Check location').click()
+            assert not pin.evaluate('(e) => e.validity.valid')
+            pin.fill('110001')
+            page.get_by_role('button',name='Check location').click()
+            expect(page.locator('#location-message')).to_contain_text('outside the demo area')
+            pin.fill('560001')
+            page.get_by_role('button',name='Check location').click()
+            expect(page.locator('#location-message')).to_contain_text('in the demo area')
+            page.get_by_role('button',name='Close location').click()
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#region')).to_have_text('Bengaluru')
+            expect(page.locator('#count')).to_have_text('1')
+            page.locator('#cart').click()
+            page.locator('#checkout').click()
+            expect(page.locator('#cart-message')).to_contain_text('Demo confirmed')
+            expect(page.locator('#cart-message')).to_contain_text('No payment or delivery')
+            page.get_by_role('button',name='Remove one Kingfisher Premium Lager Beer').click()
+            expect(page.locator('#checkout')).to_be_disabled()
+            page.get_by_role('button',name='Close cart').click()
+        check('cart, quantity, PIN validation, persistence and checkout',shopping)
+        def keyboard_focus():
+            beer=page.get_by_role('button',name='Beer',exact=True)
+            beer.focus()
+            page.keyboard.press('Enter')
+            expect(beer).to_be_focused()
+            add=page.locator('#product-Beer-1 button')
+            add.focus()
+            page.keyboard.press('Enter')
+            expect(add).to_be_focused()
+            page.locator('#cart').click()
+            plus=page.get_by_role('button',name='Add one Kingfisher Premium Lager Beer')
+            plus.focus()
+            page.keyboard.press('Enter')
+            expect(plus).to_be_focused()
+            page.keyboard.press('Enter')
+            expect(page.locator('#cart-total')).to_contain_text('480')
+            page.get_by_role('button',name='Close cart').click()
+        check('focus survives category and quantity updates',keyboard_focus)
+        def location_device():
+            gps=browser.new_context(permissions=['geolocation'],geolocation={'latitude':12.972,'longitude':77.595})
+            pg=gps.new_page()
+            open_page(pg)
+            expect(pg.locator('#category-list button')).to_have_count(12)
+            pg.locator('#location').click()
+            pg.locator('#city').select_option('Mysuru')
+            pg.locator('#gps').click()
+            expect(pg.locator('#location-message')).to_contain_text('City suggested')
+            expect(pg.locator('#city')).to_have_value('Bengaluru')
+            gps.set_geolocation({'latitude':28.61,'longitude':77.21})
+            pg.locator('#gps').click()
+            expect(pg.locator('#location-message')).to_contain_text('No demo city detected')
+            gps.close()
+        check('device location in and outside demo cities',location_device)
+        def storage_fallback():
+            ctx=browser.new_context()
+            ctx.add_init_script("Storage.prototype.setItem = function() { throw new DOMException('Storage disabled', 'QuotaExceededError'); }")
+            pg=ctx.new_page()
+            open_page(pg)
+            expect(pg.locator('#category-list button')).to_have_count(12,timeout=2000)
+            pg.locator('#product-Beer-1 button').click()
+            expect(pg.locator('#count')).to_have_text('1')
+            ctx.close()
+        check('app remains usable if browser storage rejects writes',storage_fallback)
+        def saved_cart():
+            ctx = browser.new_context()
+            ctx.add_init_script("""
+                localStorage.setItem('cart', JSON.stringify({'Beer-1': 1, 'retired-item': 1, 'Beer-2': '3'}));
+                localStorage.setItem('location', JSON.stringify({city: 'Bengaluru', pin: '560001', covered: true}));
+            """)
+            pg = ctx.new_page()
+            open_page(pg)
+            expect(pg.locator('#count')).to_have_text('1')
+            pg.locator('#cart').click()
+            pg.locator('#checkout').click()
+            expect(pg.locator('#cart-message')).to_contain_text('Demo confirmed')
+            ctx.close()
+        check('stale and invalid saved cart entries do not block checkout', saved_cart)
+        def failure_states():
+            ctx=browser.new_context()
+            pg=ctx.new_page()
+            pg.route('**/api/catalog',lambda route:route.abort())
+            open_page(pg)
+            expect(pg.locator('#result-status')).to_contain_text('Catalog unavailable')
+            pg.locator('#search').click()
+            expect(pg.locator('#search-status')).to_contain_text('Catalog unavailable')
+            expect(pg.locator('#cart')).to_be_enabled()
+            ctx.close()
+        check('catalog failure feedback',failure_states)
+        def broken_photo():
+            ctx=browser.new_context()
+            pg=ctx.new_page()
+            pg.route('**'+next(p['image'] for p in products if p['id']=='Beer-1'),lambda route:route.abort())
+            open_page(pg)
+            expect(pg.locator('#category-list button')).to_have_count(12)
+            product=pg.locator('#product-Beer-1 .product-visual')
+            product.scroll_into_view_if_needed()
+            expect(product).not_to_have_class('product-visual has-photo')
+            pg.locator('#search').fill('Kingfisher Premium Lager Beer')
+            expect(pg.locator('.search-result').first).to_be_visible()
+            expect(pg.locator('.search-result').first.locator('img')).to_have_count(0)
+            ctx.close()
+        check('image failure fallback in cards and search',broken_photo)
+        for width in (320,390,650,900,1280):
+            def viewport(width=width):
+                ctx=browser.new_context(viewport={'width':width,'height':720},is_mobile=width<500,has_touch=width<500)
+                pg=ctx.new_page()
+                open_page(pg)
+                expect(pg.locator('#category-list button')).to_have_count(12)
+                for mode in ('light','dark'):
+                    if mode=='dark': pg.locator('#theme').click()
+                    assert pg.evaluate('document.documentElement.scrollWidth<=innerWidth'), (width,mode,'catalog')
+                    pg.locator('#search').fill('high sixteen')
+                    panel=pg.locator('#search-panel')
+                    expect(panel).to_be_visible()
+                    bounds=panel.bounding_box()
+                    assert bounds['x']>=0 and bounds['x']+bounds['width']<=width+1, (width,mode,'dropdown')
+                    pg.locator('#search').press('Escape')
+                    pg.locator('#location').click()
+                    expect(pg.locator('#location-dialog')).to_be_visible()
+                    dialog=pg.locator('#location-dialog').bounding_box()
+                    assert dialog['x']>=0 and dialog['width']<=width, (width,mode,'dialog')
+                    pg.get_by_role('button',name='Close location').click()
+                ctx.close()
+            check(f'responsive layout at {width}px in both themes',viewport)
+        check('no unexpected browser exceptions',lambda:None if not page_errors else (_ for _ in ()).throw(AssertionError(page_errors)))
+        browser.close()
+finally:
+    server.terminate()
+    server.wait(timeout=10)
+print(json.dumps({'passed':len(checks),'failed':failures}),flush=True)
+raise SystemExit(bool(failures))

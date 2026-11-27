@@ -1,1 +1,1 @@
-{"name":"winkol","private":true,"type":"module","scripts":{"build":"node build.mjs","dev":"node dev.mjs"}}
+{"name":"winkol","private":true,"type":"module","scripts":{"build":"node build.mjs","dev":"node dev.mjs","test":"npm run build && node --test"}}

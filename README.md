@@ -27,3 +27,9 @@ Open [localhost:3000](http://localhost:3000). To change ports, run `npm run dev 
 The frontend uses same-origin requests to `GET /api/catalog`, `POST /api/location`, and `POST /api/checkout`. The local server and the hosted Worker use the same API handlers.
 
 Run `npm run build` to generate `dist/server/index.js`. The catalog contains regional reference data, and checkout accepts demo orders without taking payments or arranging deliveries.
+
+## Run the checks
+
+Run `npm test` for the build, Worker routes, catalog and image integrity, PIN-code validation, and simulated checkout.
+
+The browser checks use Python and Playwright. Run `python -m pip install playwright` and `python -m playwright install chromium`, then run `python test/browser_qa.py`. Set `WINKOL_CHROMIUM` to use an existing Chromium executable.
