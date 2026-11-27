@@ -2,7 +2,9 @@ import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import './build.mjs';
 const {default: worker} = await import('./dist/server/index.js');
-const port = Number(process.env.PORT || 3000);
+const args = process.argv.slice(2);
+const portFlag = args.indexOf('--port');
+const port = Number(portFlag >= 0 ? args[portFlag + 1] : process.env.PORT || 3000);
 createServer(async (input, output) => {
   try {
     const init = { method: input.method, headers: input.headers };
