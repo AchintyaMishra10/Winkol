@@ -1,5 +1,9 @@
 # Winkol
 
-**[Open Winkol](https://winkol.onrender.com)** · Public demo
+**[Open Winkol](https://winkol.onrender.com)**
 
-Browse beer, wine, spirits and bar essentials, compare pack sizes and Karnataka reference prices, and try the checkout. Orders are simulated. No payments are taken or deliveries arranged.
+Winkol is a demo storefront for Karnataka. Browse beer, wine, spirits, mixers and snacks, search by name, and compare pack sizes and regional reference prices.
+
+**Try it** — Select Bengaluru and enter PIN code `560001` to check demo coverage. Add an item to your cart, adjust the quantity and review the subtotal before choosing **Simulate checkout**.
+
+The demo confirms your order without collecting payment or arranging delivery.
